@@ -1,0 +1,233 @@
+## WebGPU API FFI Types
+##
+## Low-level type definitions for wgpu-native bindings.
+
+type
+  # Opaque handle types
+  WGPUInstance* = distinct pointer
+  WGPUAdapter* = distinct pointer
+  WGPUDevice* = distinct pointer
+  WGPUQueue* = distinct pointer
+  WGPUBuffer* = distinct pointer
+  WGPUTexture* = distinct pointer
+  WGPUTextureView* = distinct pointer
+  WGPUSampler* = distinct pointer
+  WGPUBindGroupLayout* = distinct pointer
+  WGPUBindGroup* = distinct pointer
+  WGPUPipelineLayout* = distinct pointer
+  WGPUShaderModule* = distinct pointer
+  WGPUComputePipeline* = distinct pointer
+  WGPURenderPipeline* = distinct pointer
+  WGPUCommandEncoder* = distinct pointer
+  WGPUComputePassEncoder* = distinct pointer
+  WGPURenderPassEncoder* = distinct pointer
+  WGPURenderBundleEncoder* = distinct pointer
+  WGPUCommandBuffer* = distinct pointer
+  WGPUQuerySet* = distinct pointer
+  WGPURenderBundle* = distinct pointer
+  WGPUSurface* = distinct pointer
+
+  WGPUBool* = uint32
+  WGPUFlags* = uint32
+
+  ## Request status
+  WGPURequestAdapterStatus* {.size: sizeof(cint).} = enum
+    WGPURequestAdapterStatus_Success = 0
+    WGPURequestAdapterStatus_Unavailable = 1
+    WGPURequestAdapterStatus_Error = 2
+    WGPURequestAdapterStatus_Unknown = 3
+
+  WGPURequestDeviceStatus* {.size: sizeof(cint).} = enum
+    WGPURequestDeviceStatus_Success = 0
+    WGPURequestDeviceStatus_Error = 1
+    WGPURequestDeviceStatus_Unknown = 2
+
+  ## Buffer map status
+  WGPUBufferMapAsyncStatus* {.size: sizeof(cint).} = enum
+    WGPUBufferMapAsyncStatus_Success = 0
+    WGPUBufferMapAsyncStatus_ValidationError = 1
+    WGPUBufferMapAsyncStatus_Unknown = 2
+    WGPUBufferMapAsyncStatus_DeviceLost = 3
+    WGPUBufferMapAsyncStatus_DestroyedBeforeCallback = 4
+    WGPUBufferMapAsyncStatus_UnmappedBeforeCallback = 5
+    WGPUBufferMapAsyncStatus_MappingAlreadyPending = 6
+    WGPUBufferMapAsyncStatus_OffsetOutOfRange = 7
+    WGPUBufferMapAsyncStatus_SizeOutOfRange = 8
+
+  ## Error type
+  WGPUErrorType* {.size: sizeof(cint).} = enum
+    WGPUErrorType_NoError = 0
+    WGPUErrorType_Validation = 1
+    WGPUErrorType_OutOfMemory = 2
+    WGPUErrorType_Internal = 3
+    WGPUErrorType_Unknown = 4
+    WGPUErrorType_DeviceLost = 5
+
+  ## Device lost reason
+  WGPUDeviceLostReason* {.size: sizeof(cint).} = enum
+    WGPUDeviceLostReason_Unknown = 0
+    WGPUDeviceLostReason_Destroyed = 1
+
+  ## Adapter type
+  WGPUAdapterType* {.size: sizeof(cint).} = enum
+    WGPUAdapterType_DiscreteGPU = 0
+    WGPUAdapterType_IntegratedGPU = 1
+    WGPUAdapterType_CPU = 2
+    WGPUAdapterType_Unknown = 3
+
+  ## Backend type
+  WGPUBackendType* {.size: sizeof(cint).} = enum
+    WGPUBackendType_Undefined = 0
+    WGPUBackendType_Null = 1
+    WGPUBackendType_WebGPU = 2
+    WGPUBackendType_D3D11 = 3
+    WGPUBackendType_D3D12 = 4
+    WGPUBackendType_Metal = 5
+    WGPUBackendType_Vulkan = 6
+    WGPUBackendType_OpenGL = 7
+    WGPUBackendType_OpenGLES = 8
+
+  ## Power preference
+  WGPUPowerPreference* {.size: sizeof(cint).} = enum
+    WGPUPowerPreference_Undefined = 0
+    WGPUPowerPreference_LowPower = 1
+    WGPUPowerPreference_HighPerformance = 2
+
+  ## Buffer usage
+  WGPUBufferUsage* {.size: sizeof(cuint).} = enum
+    WGPUBufferUsage_None = 0x00000000
+    WGPUBufferUsage_MapRead = 0x00000001
+    WGPUBufferUsage_MapWrite = 0x00000002
+    WGPUBufferUsage_CopySrc = 0x00000004
+    WGPUBufferUsage_CopyDst = 0x00000008
+    WGPUBufferUsage_Index = 0x00000010
+    WGPUBufferUsage_Vertex = 0x00000020
+    WGPUBufferUsage_Uniform = 0x00000040
+    WGPUBufferUsage_Storage = 0x00000080
+    WGPUBufferUsage_Indirect = 0x00000100
+    WGPUBufferUsage_QueryResolve = 0x00000200
+
+  WGPUBufferUsageFlags* = WGPUFlags
+
+  ## Map mode
+  WGPUMapMode* {.size: sizeof(cuint).} = enum
+    WGPUMapMode_None = 0x00000000
+    WGPUMapMode_Read = 0x00000001
+    WGPUMapMode_Write = 0x00000002
+
+  WGPUMapModeFlags* = WGPUFlags
+
+  ## Shader stage
+  WGPUShaderStage* {.size: sizeof(cuint).} = enum
+    WGPUShaderStage_None = 0x00000000
+    WGPUShaderStage_Vertex = 0x00000001
+    WGPUShaderStage_Fragment = 0x00000002
+    WGPUShaderStage_Compute = 0x00000004
+
+  WGPUShaderStageFlags* = WGPUFlags
+
+  ## Buffer binding type
+  WGPUBufferBindingType* {.size: sizeof(cint).} = enum
+    WGPUBufferBindingType_Undefined = 0
+    WGPUBufferBindingType_Uniform = 1
+    WGPUBufferBindingType_Storage = 2
+    WGPUBufferBindingType_ReadOnlyStorage = 3
+
+  ## Query type
+  WGPUQueryType* {.size: sizeof(cint).} = enum
+    WGPUQueryType_Occlusion = 0
+    WGPUQueryType_Timestamp = 1
+
+  ## Feature name (subset)
+  WGPUFeatureName* {.size: sizeof(cint).} = enum
+    WGPUFeatureName_Undefined = 0x00000000
+    WGPUFeatureName_DepthClipControl = 0x00000001
+    WGPUFeatureName_Depth32FloatStencil8 = 0x00000002
+    WGPUFeatureName_TimestampQuery = 0x00000003
+    WGPUFeatureName_TextureCompressionBC = 0x00000004
+    WGPUFeatureName_TextureCompressionETC2 = 0x00000005
+    WGPUFeatureName_TextureCompressionASTC = 0x00000006
+    WGPUFeatureName_IndirectFirstInstance = 0x00000007
+    WGPUFeatureName_ShaderF16 = 0x00000008
+    WGPUFeatureName_RG11B10UfloatRenderable = 0x00000009
+    WGPUFeatureName_BGRA8UnormStorage = 0x0000000A
+    WGPUFeatureName_Float32Filterable = 0x0000000B
+
+  ## Limits
+  WGPULimits* = object
+    maxTextureDimension1D*: uint32
+    maxTextureDimension2D*: uint32
+    maxTextureDimension3D*: uint32
+    maxTextureArrayLayers*: uint32
+    maxBindGroups*: uint32
+    maxBindGroupsPlusVertexBuffers*: uint32
+    maxBindingsPerBindGroup*: uint32
+    maxDynamicUniformBuffersPerPipelineLayout*: uint32
+    maxDynamicStorageBuffersPerPipelineLayout*: uint32
+    maxSampledTexturesPerShaderStage*: uint32
+    maxSamplersPerShaderStage*: uint32
+    maxStorageBuffersPerShaderStage*: uint32
+    maxStorageTexturesPerShaderStage*: uint32
+    maxUniformBuffersPerShaderStage*: uint32
+    maxUniformBufferBindingSize*: uint64
+    maxStorageBufferBindingSize*: uint64
+    minUniformBufferOffsetAlignment*: uint32
+    minStorageBufferOffsetAlignment*: uint32
+    maxVertexBuffers*: uint32
+    maxBufferSize*: uint64
+    maxVertexAttributes*: uint32
+    maxVertexBufferArrayStride*: uint32
+    maxInterStageShaderComponents*: uint32
+    maxInterStageShaderVariables*: uint32
+    maxColorAttachments*: uint32
+    maxColorAttachmentBytesPerSample*: uint32
+    maxComputeWorkgroupStorageSize*: uint32
+    maxComputeInvocationsPerWorkgroup*: uint32
+    maxComputeWorkgroupSizeX*: uint32
+    maxComputeWorkgroupSizeY*: uint32
+    maxComputeWorkgroupSizeZ*: uint32
+    maxComputeWorkgroupsPerDimension*: uint32
+
+# Null handles
+const
+  WGPU_INSTANCE_NULL* = WGPUInstance(nil)
+  WGPU_ADAPTER_NULL* = WGPUAdapter(nil)
+  WGPU_DEVICE_NULL* = WGPUDevice(nil)
+  WGPU_QUEUE_NULL* = WGPUQueue(nil)
+  WGPU_BUFFER_NULL* = WGPUBuffer(nil)
+  WGPU_PIPELINE_NULL* = WGPUComputePipeline(nil)
+  WGPU_SHADER_NULL* = WGPUShaderModule(nil)
+
+# Equality operators
+proc `==`*(a, b: WGPUInstance): bool = cast[pointer](a) == cast[pointer](b)
+proc `==`*(a, b: WGPUAdapter): bool = cast[pointer](a) == cast[pointer](b)
+proc `==`*(a, b: WGPUDevice): bool = cast[pointer](a) == cast[pointer](b)
+proc `==`*(a, b: WGPUBuffer): bool = cast[pointer](a) == cast[pointer](b)
+proc `==`*(a, b: WGPUComputePipeline): bool = cast[pointer](a) == cast[pointer](b)
+
+# String representation
+proc `$`*(s: WGPURequestAdapterStatus): string =
+  case s
+  of WGPURequestAdapterStatus_Success: "Success"
+  of WGPURequestAdapterStatus_Unavailable: "Unavailable"
+  of WGPURequestAdapterStatus_Error: "Error"
+  of WGPURequestAdapterStatus_Unknown: "Unknown"
+
+proc `$`*(t: WGPUBackendType): string =
+  case t
+  of WGPUBackendType_Vulkan: "Vulkan"
+  of WGPUBackendType_Metal: "Metal"
+  of WGPUBackendType_D3D12: "D3D12"
+  of WGPUBackendType_D3D11: "D3D11"
+  of WGPUBackendType_OpenGL: "OpenGL"
+  of WGPUBackendType_WebGPU: "WebGPU"
+  else: "Unknown"
+
+proc `$`*(e: WGPUErrorType): string =
+  case e
+  of WGPUErrorType_NoError: "NoError"
+  of WGPUErrorType_Validation: "Validation"
+  of WGPUErrorType_OutOfMemory: "OutOfMemory"
+  of WGPUErrorType_Internal: "Internal"
+  of WGPUErrorType_DeviceLost: "DeviceLost"
+  of WGPUErrorType_Unknown: "Unknown"
