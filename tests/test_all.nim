@@ -15,6 +15,7 @@ when defined(testWithWebGPU):
   import ../src/nim_webgpu_compute/shader
   import ../src/nim_webgpu_compute/pipeline
   import ../src/nim_webgpu_compute/bindgroup
+  import ../src/nim_webgpu_compute/command
   const webgpuAvailable = true
 else:
   const webgpuAvailable = false
@@ -534,7 +535,128 @@ when webgpuAvailable:
       check r.isErr
       check r.error.kind == ekBindGroupCreationFailed
 
+  suite "Command Encoding":
+    test "WGPU_COMMAND_ENCODER_NULL constant":
+      check WGPU_COMMAND_ENCODER_NULL == WGPUCommandEncoder(nil)
+
+    test "WGPU_COMPUTE_PASS_ENCODER_NULL constant":
+      check WGPU_COMPUTE_PASS_ENCODER_NULL == WGPUComputePassEncoder(nil)
+
+    test "WGPU_COMMAND_BUFFER_NULL constant":
+      check WGPU_COMMAND_BUFFER_NULL == WGPUCommandBuffer(nil)
+
+    test "WgCommandEncoder string representation":
+      var encoder = WgCommandEncoder(
+        device: nil,
+        handle: WGPU_COMMAND_ENCODER_NULL
+      )
+      let s = $encoder
+      check "WgCommandEncoder" in s
+
+    test "WgCommandEncoder isValid":
+      var encoder = WgCommandEncoder(
+        device: nil,
+        handle: WGPU_COMMAND_ENCODER_NULL
+      )
+      check encoder.isValid == false
+
+    test "WgComputePass string representation":
+      var encoder = WgCommandEncoder(
+        device: nil,
+        handle: WGPU_COMMAND_ENCODER_NULL
+      )
+      var pass = WgComputePass(
+        encoder: encoder,
+        handle: WGPU_COMPUTE_PASS_ENCODER_NULL,
+        ended: false
+      )
+      let s = $pass
+      check "WgComputePass" in s
+      check "ended=false" in s
+
+    test "WgComputePass isValid when not ended":
+      var encoder = WgCommandEncoder(
+        device: nil,
+        handle: WGPU_COMMAND_ENCODER_NULL
+      )
+      var pass = WgComputePass(
+        encoder: encoder,
+        handle: WGPU_COMPUTE_PASS_ENCODER_NULL,
+        ended: false
+      )
+      # isValid is false because handle is null
+      check pass.isValid == false
+
+    test "WgComputePass isValid when ended":
+      var encoder = WgCommandEncoder(
+        device: nil,
+        handle: WGPU_COMMAND_ENCODER_NULL
+      )
+      var pass = WgComputePass(
+        encoder: encoder,
+        handle: WGPU_COMPUTE_PASS_ENCODER_NULL,
+        ended: true
+      )
+      # isValid is false because ended is true
+      check pass.isValid == false
+
+    test "WgCommandBuffer string representation":
+      var cmdBuffer = WgCommandBuffer(
+        handle: WGPU_COMMAND_BUFFER_NULL
+      )
+      let s = $cmdBuffer
+      check "WgCommandBuffer" in s
+
+    test "WgCommandBuffer isValid":
+      var cmdBuffer = WgCommandBuffer(
+        handle: WGPU_COMMAND_BUFFER_NULL
+      )
+      check cmdBuffer.isValid == false
+
+  suite "FFI Command Bindings":
+    test "wgpuDeviceCreateCommandEncoder proc exists":
+      when declared(wgpuDeviceCreateCommandEncoder):
+        check true
+      else:
+        check false
+
+    test "wgpuCommandEncoderBeginComputePass proc exists":
+      when declared(wgpuCommandEncoderBeginComputePass):
+        check true
+      else:
+        check false
+
+    test "wgpuCommandEncoderFinish proc exists":
+      when declared(wgpuCommandEncoderFinish):
+        check true
+      else:
+        check false
+
+    test "wgpuComputePassEncoderSetPipeline proc exists":
+      when declared(wgpuComputePassEncoderSetPipeline):
+        check true
+      else:
+        check false
+
+    test "wgpuComputePassEncoderDispatchWorkgroups proc exists":
+      when declared(wgpuComputePassEncoderDispatchWorkgroups):
+        check true
+      else:
+        check false
+
+    test "wgpuComputePassEncoderEnd proc exists":
+      when declared(wgpuComputePassEncoderEnd):
+        check true
+      else:
+        check false
+
+    test "wgpuQueueSubmit proc exists":
+      when declared(wgpuQueueSubmit):
+        check true
+      else:
+        check false
+
 when webgpuAvailable:
-  echo "nim-webgpu-compute v0.0.6 - All tests passed! (with WebGPU)"
+  echo "nim-webgpu-compute v0.0.7 - All tests passed! (with WebGPU)"
 else:
-  echo "nim-webgpu-compute v0.0.6 - All tests passed! (WebGPU tests skipped)"
+  echo "nim-webgpu-compute v0.0.7 - All tests passed! (WebGPU tests skipped)"

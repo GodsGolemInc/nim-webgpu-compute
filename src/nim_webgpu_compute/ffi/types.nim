@@ -197,6 +197,9 @@ const
   WGPU_BUFFER_NULL* = WGPUBuffer(nil)
   WGPU_PIPELINE_NULL* = WGPUComputePipeline(nil)
   WGPU_SHADER_NULL* = WGPUShaderModule(nil)
+  WGPU_COMMAND_ENCODER_NULL* = WGPUCommandEncoder(nil)
+  WGPU_COMPUTE_PASS_ENCODER_NULL* = WGPUComputePassEncoder(nil)
+  WGPU_COMMAND_BUFFER_NULL* = WGPUCommandBuffer(nil)
 
 # Equality operators
 proc `==`*(a, b: WGPUInstance): bool = cast[pointer](a) == cast[pointer](b)
@@ -204,6 +207,9 @@ proc `==`*(a, b: WGPUAdapter): bool = cast[pointer](a) == cast[pointer](b)
 proc `==`*(a, b: WGPUDevice): bool = cast[pointer](a) == cast[pointer](b)
 proc `==`*(a, b: WGPUBuffer): bool = cast[pointer](a) == cast[pointer](b)
 proc `==`*(a, b: WGPUComputePipeline): bool = cast[pointer](a) == cast[pointer](b)
+proc `==`*(a, b: WGPUCommandEncoder): bool = cast[pointer](a) == cast[pointer](b)
+proc `==`*(a, b: WGPUComputePassEncoder): bool = cast[pointer](a) == cast[pointer](b)
+proc `==`*(a, b: WGPUCommandBuffer): bool = cast[pointer](a) == cast[pointer](b)
 
 # String representation
 proc `$`*(s: WGPURequestAdapterStatus): string =
