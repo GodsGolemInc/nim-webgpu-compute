@@ -16,6 +16,7 @@ when defined(testWithWebGPU):
   import ../src/nim_webgpu_compute/pipeline
   import ../src/nim_webgpu_compute/bindgroup
   import ../src/nim_webgpu_compute/command
+  import ../src/nim_webgpu_compute/query
   const webgpuAvailable = true
 else:
   const webgpuAvailable = false
@@ -41,6 +42,11 @@ suite "FFI Types":
     check WGPU_ADAPTER_NULL == WGPUAdapter(nil)
     check WGPU_DEVICE_NULL == WGPUDevice(nil)
     check WGPU_BUFFER_NULL == WGPUBuffer(nil)
+    check WGPU_QUERY_SET_NULL == WGPUQuerySet(nil)
+
+  test "WGPUQueryType values":
+    check WGPUQueryType_Occlusion == WGPUQueryType(0)
+    check WGPUQueryType_Timestamp == WGPUQueryType(1)
 
   test "WGPUBufferUsage flags":
     check WGPUBufferUsage_Storage == WGPUBufferUsage(0x80)
@@ -535,6 +541,135 @@ when webgpuAvailable:
       check r.isErr
       check r.error.kind == ekBindGroupCreationFailed
 
+    test "WgBindGroupEntry with dynamic offset":
+      var buffer = WgBuffer(
+        device: nil,
+        handle: WGPU_BUFFER_NULL,
+        size: 4096,
+        usage: {wbuStorage},
+        mappedPtr: nil,
+        isMapped: false
+      )
+      let entry = newDynamicBindGroupEntry(0, buffer)
+      check entry.binding == 0
+      check entry.hasDynamicOffset == true
+      check entry.offset == 0
+      check entry.size == 4096
+
+    test "WgBindGroupEntry dynamic offset string representation":
+      var buffer = WgBuffer(
+        device: nil,
+        handle: WGPU_BUFFER_NULL,
+        size: 1024,
+        usage: {wbuStorage},
+        mappedPtr: nil,
+        isMapped: false
+      )
+      let entry = newDynamicBindGroupEntry(0, buffer)
+      let s = $entry
+      check "WgBindGroupEntry" in s
+      check "dynamic=true" in s
+
+    test "WgBindGroup with dynamic offset count":
+      var buffer = WgBuffer(
+        device: nil,
+        handle: WGPU_BUFFER_NULL,
+        size: 1024,
+        usage: {wbuStorage},
+        mappedPtr: nil,
+        isMapped: false
+      )
+      var layout = WgBindGroupLayout(
+        device: nil,
+        handle: WGPU_BIND_GROUP_LAYOUT_NULL,
+        entries: @[]
+      )
+      var bindGroup = WgBindGroup(
+        device: nil,
+        handle: WGPU_BIND_GROUP_NULL,
+        layout: layout,
+        entries: @[newDynamicBindGroupEntry(0, buffer)],
+        label: "",
+        dynamicOffsetCount: 1
+      )
+      check bindGroup.hasDynamicOffsets == true
+      check bindGroup.dynamicOffsetCount == 1
+
+    test "WgBindGroup with label":
+      var layout = WgBindGroupLayout(
+        device: nil,
+        handle: WGPU_BIND_GROUP_LAYOUT_NULL,
+        entries: @[]
+      )
+      var bindGroup = WgBindGroup(
+        device: nil,
+        handle: WGPU_BIND_GROUP_NULL,
+        layout: layout,
+        entries: @[],
+        label: "MyBindGroup",
+        dynamicOffsetCount: 0
+      )
+      let s = $bindGroup
+      check "label=\"MyBindGroup\"" in s
+
+    test "validateDynamicOffsets":
+      var buffer = WgBuffer(
+        device: nil,
+        handle: WGPU_BUFFER_NULL,
+        size: 1024,
+        usage: {wbuStorage},
+        mappedPtr: nil,
+        isMapped: false
+      )
+      var layout = WgBindGroupLayout(
+        device: nil,
+        handle: WGPU_BIND_GROUP_LAYOUT_NULL,
+        entries: @[]
+      )
+      var bindGroup = WgBindGroup(
+        device: nil,
+        handle: WGPU_BIND_GROUP_NULL,
+        layout: layout,
+        entries: @[newDynamicBindGroupEntry(0, buffer), newDynamicBindGroupEntry(1, buffer)],
+        label: "",
+        dynamicOffsetCount: 2
+      )
+      check bindGroup.validateDynamicOffsets([0'u32, 256'u32]) == true
+      check bindGroup.validateDynamicOffsets([0'u32]) == false
+
+    test "WgBindGroupSet creation":
+      var layout = WgBindGroupLayout(
+        device: nil,
+        handle: WGPU_BIND_GROUP_LAYOUT_NULL,
+        entries: @[]
+      )
+      var group1 = WgBindGroup(
+        device: nil,
+        handle: WGPU_BIND_GROUP_NULL,
+        layout: layout,
+        entries: @[],
+        label: "",
+        dynamicOffsetCount: 0
+      )
+      var group2 = WgBindGroup(
+        device: nil,
+        handle: WGPU_BIND_GROUP_NULL,
+        layout: layout,
+        entries: @[],
+        label: "",
+        dynamicOffsetCount: 0
+      )
+      let set = newBindGroupSet(group1, group2)
+      check set.len == 2
+      check set[0] == group1
+      check set[1] == group2
+
+    test "WgBindGroupSet string representation":
+      let set = newBindGroupSet()
+      let s = $set
+      check "WgBindGroupSet" in s
+      check "groups=0" in s
+
   suite "Command Encoding":
     test "WGPU_COMMAND_ENCODER_NULL constant":
       check WGPU_COMMAND_ENCODER_NULL == WGPUCommandEncoder(nil)
@@ -656,7 +791,112 @@ when webgpuAvailable:
       else:
         check false
 
+  suite "Query Set Management":
+    test "WGPU_QUERY_SET_NULL constant":
+      check WGPU_QUERY_SET_NULL == WGPUQuerySet(nil)
+
+    test "WgQuerySet string representation":
+      var querySet = WgQuerySet(
+        device: nil,
+        handle: WGPU_QUERY_SET_NULL,
+        queryType: WGPUQueryType_Timestamp,
+        count: 4
+      )
+      let s = $querySet
+      check "WgQuerySet" in s
+      check "invalid" in s  # Because handle is null
+
+    test "WgQuerySet isValid":
+      var querySet = WgQuerySet(
+        device: nil,
+        handle: WGPU_QUERY_SET_NULL,
+        queryType: WGPUQueryType_Timestamp,
+        count: 4
+      )
+      check querySet.isValid == false
+
+    test "WgTimestampWrites creation":
+      var querySet = WgQuerySet(
+        device: nil,
+        handle: WGPU_QUERY_SET_NULL,
+        queryType: WGPUQueryType_Timestamp,
+        count: 4
+      )
+      let tw = timestampWrites(querySet, 0, 1)
+      check tw.beginQueryIndex == 0
+      check tw.endQueryIndex == 1
+
+    test "WgTimestampWrites string representation":
+      var querySet = WgQuerySet(
+        device: nil,
+        handle: WGPU_QUERY_SET_NULL,
+        queryType: WGPUQueryType_Timestamp,
+        count: 4
+      )
+      let tw = timestampWrites(querySet, 2, 3)
+      let s = $tw
+      check "WgTimestampWrites" in s
+      check "begin=2" in s
+      check "end=3" in s
+
+    test "calculateTimestampBufferSize":
+      check calculateTimestampBufferSize(1) == 8
+      check calculateTimestampBufferSize(4) == 32
+      check calculateTimestampBufferSize(16) == 128
+
+    test "calculateTimestampDuration":
+      # Assuming 1ns per tick (timestampPeriod = 1.0)
+      let duration = calculateTimestampDuration(1000, 2000, 1.0)
+      check duration == 1000.0
+
+      # With different timestamp period
+      let duration2 = calculateTimestampDuration(100, 200, 0.5)
+      check duration2 == 50.0
+
+  suite "FFI Query Bindings":
+    test "wgpuDeviceCreateQuerySet proc exists":
+      when declared(wgpuDeviceCreateQuerySet):
+        check true
+      else:
+        check false
+
+    test "wgpuQuerySetDrop proc exists":
+      when declared(wgpuQuerySetDrop):
+        check true
+      else:
+        check false
+
+    test "wgpuQuerySetGetCount proc exists":
+      when declared(wgpuQuerySetGetCount):
+        check true
+      else:
+        check false
+
+    test "wgpuQuerySetGetType proc exists":
+      when declared(wgpuQuerySetGetType):
+        check true
+      else:
+        check false
+
+    test "wgpuQuerySetDestroy proc exists":
+      when declared(wgpuQuerySetDestroy):
+        check true
+      else:
+        check false
+
+    test "wgpuCommandEncoderWriteTimestamp proc exists":
+      when declared(wgpuCommandEncoderWriteTimestamp):
+        check true
+      else:
+        check false
+
+    test "wgpuCommandEncoderResolveQuerySet proc exists":
+      when declared(wgpuCommandEncoderResolveQuerySet):
+        check true
+      else:
+        check false
+
 when webgpuAvailable:
-  echo "nim-webgpu-compute v0.0.7 - All tests passed! (with WebGPU)"
+  echo "nim-webgpu-compute v0.0.9 - All tests passed! (with WebGPU)"
 else:
-  echo "nim-webgpu-compute v0.0.7 - All tests passed! (WebGPU tests skipped)"
+  echo "nim-webgpu-compute v0.0.9 - All tests passed! (WebGPU tests skipped)"

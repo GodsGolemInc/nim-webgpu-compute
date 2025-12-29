@@ -83,3 +83,10 @@ proc wgpuCommandBufferDrop*(commandBuffer: WGPUCommandBuffer) {.cdecl, dynlib: w
 
 # Query Set
 proc wgpuQuerySetDrop*(querySet: WGPUQuerySet) {.cdecl, dynlib: wgpuLib, importc.}
+proc wgpuQuerySetGetCount*(querySet: WGPUQuerySet): uint32 {.cdecl, dynlib: wgpuLib, importc.}
+proc wgpuQuerySetGetType*(querySet: WGPUQuerySet): WGPUQueryType {.cdecl, dynlib: wgpuLib, importc.}
+proc wgpuQuerySetDestroy*(querySet: WGPUQuerySet) {.cdecl, dynlib: wgpuLib, importc.}
+
+# Command Encoder - Query operations
+proc wgpuCommandEncoderWriteTimestamp*(encoder: WGPUCommandEncoder, querySet: WGPUQuerySet, queryIndex: uint32) {.cdecl, dynlib: wgpuLib, importc.}
+proc wgpuCommandEncoderResolveQuerySet*(encoder: WGPUCommandEncoder, querySet: WGPUQuerySet, firstQuery: uint32, queryCount: uint32, destination: WGPUBuffer, destinationOffset: uint64) {.cdecl, dynlib: wgpuLib, importc.}

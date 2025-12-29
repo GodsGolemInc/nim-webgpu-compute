@@ -11,6 +11,7 @@ import nim_webgpu_compute/shader
 import nim_webgpu_compute/pipeline
 import nim_webgpu_compute/bindgroup
 import nim_webgpu_compute/command
+import nim_webgpu_compute/query
 
 export types
 export wgpu
@@ -21,3 +22,4 @@ export shader
 export pipeline
 export bindgroup
 export command
+export query

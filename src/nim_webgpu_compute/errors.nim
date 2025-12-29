@@ -17,6 +17,7 @@ type
     ekCommandEncoderCreationFailed = "Command encoder creation failed"
     ekComputePassCreationFailed = "Compute pass creation failed"
     ekCommandBufferCreationFailed = "Command buffer creation failed"
+    ekQuerySetCreationFailed = "Query set creation failed"
     ekInvalidWGSL = "Invalid WGSL code"
     ekBufferMapFailed = "Buffer map failed"
     ekBufferNotMapped = "Buffer not mapped"
