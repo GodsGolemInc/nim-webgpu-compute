@@ -1,8 +1,23 @@
 ## nim-webgpu-compute Test Suite
+##
+## Run: nim c -r tests/test_all.nim
+## Use -d:testWithWebGPU for tests requiring wgpu-native library.
 
 import unittest
 import strutils
-import ../src/nim_webgpu_compute
+import ../src/nim_webgpu_compute/ffi/types
+import ../src/nim_webgpu_compute/errors
+
+when defined(testWithWebGPU):
+  import ../src/nim_webgpu_compute/ffi/wgpu
+  import ../src/nim_webgpu_compute/device
+  import ../src/nim_webgpu_compute/buffer
+  import ../src/nim_webgpu_compute/shader
+  import ../src/nim_webgpu_compute/pipeline
+  import ../src/nim_webgpu_compute/bindgroup
+  const webgpuAvailable = true
+else:
+  const webgpuAvailable = false
 
 suite "FFI Types":
   test "WGPURequestAdapterStatus values":
@@ -112,4 +127,414 @@ suite "Error Handling":
     let s = $e
     check "Device lost" in s
 
-echo "nim-webgpu-compute v0.0.1 - All tests passed!"
+when webgpuAvailable:
+  suite "Device Management":
+    test "WgpuAdapterInfo default values":
+      var info: WgpuAdapterInfo
+      check info.name == ""
+      check info.vendorId == 0
+      check info.deviceId == 0
+
+    test "isDiscreteGPU and isIntegratedGPU":
+      var discreteAdapter = WgpuAdapter(
+        instance: nil,
+        handle: WGPU_ADAPTER_NULL,
+        info: WgpuAdapterInfo(adapterType: WGPUAdapterType_DiscreteGPU)
+      )
+      var integratedAdapter = WgpuAdapter(
+        instance: nil,
+        handle: WGPU_ADAPTER_NULL,
+        info: WgpuAdapterInfo(adapterType: WGPUAdapterType_IntegratedGPU)
+      )
+      check discreteAdapter.isDiscreteGPU == true
+      check discreteAdapter.isIntegratedGPU == false
+      check integratedAdapter.isDiscreteGPU == false
+      check integratedAdapter.isIntegratedGPU == true
+
+    test "isCPU":
+      var cpuAdapter = WgpuAdapter(
+        instance: nil,
+        handle: WGPU_ADAPTER_NULL,
+        info: WgpuAdapterInfo(adapterType: WGPUAdapterType_CPU)
+      )
+      check cpuAdapter.isCPU == true
+
+    test "backendName":
+      var metalAdapter = WgpuAdapter(
+        instance: nil,
+        handle: WGPU_ADAPTER_NULL,
+        info: WgpuAdapterInfo(backendType: WGPUBackendType_Metal)
+      )
+      check metalAdapter.backendName == "Metal"
+
+    test "WgpuDevice string representation":
+      var device = WgpuDevice(
+        adapter: WgpuAdapter(
+          instance: nil,
+          handle: WGPU_ADAPTER_NULL,
+          info: WgpuAdapterInfo(name: "Test Adapter")
+        ),
+        handle: WGPU_DEVICE_NULL,
+        queue: WGPU_QUEUE_NULL,
+        info: WgpuDeviceInfo()
+      )
+      let s = $device
+      check "WgpuDevice" in s
+
+  suite "FFI Bindings":
+    test "wgpuCreateInstance proc exists":
+      when declared(wgpuCreateInstance):
+        check true
+      else:
+        check false
+
+    test "wgpuDeviceCreateBuffer proc exists":
+      when declared(wgpuDeviceCreateBuffer):
+        check true
+      else:
+        check false
+
+    test "wgpuQueueSubmit proc exists":
+      when declared(wgpuQueueSubmit):
+        check true
+      else:
+        check false
+
+    test "wgpuQueueWriteBuffer proc exists":
+      when declared(wgpuQueueWriteBuffer):
+        check true
+      else:
+        check false
+
+    test "wgpuDeviceCreateBuffer proc exists":
+      when declared(wgpuDeviceCreateBuffer):
+        check true
+      else:
+        check false
+
+    test "wgpuBufferMapAsync proc exists":
+      when declared(wgpuBufferMapAsync):
+        check true
+      else:
+        check false
+
+  suite "Buffer Management":
+    test "WgBufferUsage values":
+      check wbuMapRead == WgBufferUsage(0)
+      check wbuMapWrite == WgBufferUsage(1)
+      check wbuCopySrc == WgBufferUsage(2)
+      check wbuCopyDst == WgBufferUsage(3)
+      check wbuStorage == WgBufferUsage(7)
+      check wbuUniform == WgBufferUsage(6)
+
+    test "WgBuffer string representation":
+      var buffer = WgBuffer(
+        device: nil,
+        handle: WGPU_BUFFER_NULL,
+        size: 1024,
+        usage: {wbuStorage, wbuCopyDst},
+        mappedPtr: nil,
+        isMapped: false
+      )
+      let s = $buffer
+      check "WgBuffer" in s
+      check "1024" in s
+      check "Storage" in s
+
+    test "createBuffer rejects zero size":
+      let r = createBuffer(nil, 0, {wbuStorage})
+      check r.isErr
+      check r.error.kind == ekInvalidSize
+
+    test "Buffer usage helpers":
+      var storageBuffer = WgBuffer(
+        device: nil,
+        handle: WGPU_BUFFER_NULL,
+        size: 1024,
+        usage: {wbuStorage, wbuCopyDst},
+        mappedPtr: nil,
+        isMapped: false
+      )
+      check storageBuffer.isStorageBuffer == true
+      check storageBuffer.isUniformBuffer == false
+
+      var uniformBuffer = WgBuffer(
+        device: nil,
+        handle: WGPU_BUFFER_NULL,
+        size: 256,
+        usage: {wbuUniform, wbuCopyDst},
+        mappedPtr: nil,
+        isMapped: false
+      )
+      check uniformBuffer.isStorageBuffer == false
+      check uniformBuffer.isUniformBuffer == true
+
+when webgpuAvailable:
+  suite "Shader Management":
+    test "WgShaderModule string representation":
+      var shader = WgShaderModule(
+        device: nil,
+        handle: WGPU_SHADER_NULL,
+        source: "@compute @workgroup_size(64) fn main() {}",
+        entryPoint: "main"
+      )
+      let s = $shader
+      check "WgShaderModule" in s
+      check "main" in s
+
+    test "newShaderModule rejects empty code":
+      let r = newShaderModule(nil, "")
+      check r.isErr
+      check r.error.kind == ekInvalidWGSL
+
+    test "WgShaderModule isValid":
+      var shader = WgShaderModule(
+        device: nil,
+        handle: WGPU_SHADER_NULL,
+        source: "",
+        entryPoint: "main"
+      )
+      check shader.isValid == false
+
+  suite "Pipeline Management":
+    test "WgShaderStageFlags values":
+      check wssNone == WgShaderStageFlags(0)
+      check wssVertex == WgShaderStageFlags(1)
+      check wssFragment == WgShaderStageFlags(2)
+      check wssCompute == WgShaderStageFlags(4)
+
+    test "WgShaderStageFlags or operator":
+      let combined = wssVertex or wssFragment
+      check uint32(combined) == 3
+
+    test "WgBufferBindingType values":
+      check wbbtUniform == WgBufferBindingType(1)
+      check wbbtStorage == WgBufferBindingType(2)
+      check wbbtReadOnlyStorage == WgBufferBindingType(3)
+
+    test "storageBufferEntry helper":
+      let entry = storageBufferEntry(0)
+      check entry.binding == 0
+      check entry.visibility == wssCompute
+      check entry.bufferType == wbbtStorage
+      check entry.hasDynamicOffset == false
+
+      let readOnlyEntry = storageBufferEntry(1, readOnly = true)
+      check readOnlyEntry.bufferType == wbbtReadOnlyStorage
+
+    test "uniformBufferEntry helper":
+      let entry = uniformBufferEntry(2)
+      check entry.binding == 2
+      check entry.visibility == wssCompute
+      check entry.bufferType == wbbtUniform
+
+    test "WgBindGroupLayoutEntry creation":
+      let entry = newBindGroupLayoutEntry(
+        binding = 0,
+        visibility = wssCompute,
+        bufferType = wbbtStorage,
+        hasDynamicOffset = false,
+        minBindingSize = 0
+      )
+      check entry.binding == 0
+      check entry.visibility == wssCompute
+      check entry.bufferType == wbbtStorage
+
+    test "WgBindGroupLayout string representation":
+      var layout = WgBindGroupLayout(
+        device: nil,
+        handle: WGPU_BIND_GROUP_LAYOUT_NULL,
+        entries: @[storageBufferEntry(0), storageBufferEntry(1)]
+      )
+      let s = $layout
+      check "WgBindGroupLayout" in s
+      check "2" in s
+
+    test "WgBindGroupLayout isValid":
+      var layout = WgBindGroupLayout(
+        device: nil,
+        handle: WGPU_BIND_GROUP_LAYOUT_NULL,
+        entries: @[]
+      )
+      check layout.isValid == false
+
+    test "WgPipelineLayout string representation":
+      var layout = WgPipelineLayout(
+        device: nil,
+        handle: WGPU_PIPELINE_LAYOUT_NULL,
+        bindGroupLayouts: @[]
+      )
+      let s = $layout
+      check "WgPipelineLayout" in s
+
+    test "WgPipelineLayout isValid":
+      var layout = WgPipelineLayout(
+        device: nil,
+        handle: WGPU_PIPELINE_LAYOUT_NULL,
+        bindGroupLayouts: @[]
+      )
+      check layout.isValid == false
+
+    test "WgComputePipeline string representation":
+      var shader = WgShaderModule(
+        device: nil,
+        handle: WGPU_SHADER_NULL,
+        source: "",
+        entryPoint: "compute_main"
+      )
+      var pipelineLayout = WgPipelineLayout(
+        device: nil,
+        handle: WGPU_PIPELINE_LAYOUT_NULL,
+        bindGroupLayouts: @[]
+      )
+      var pipeline = WgComputePipeline(
+        device: nil,
+        handle: WGPU_PIPELINE_NULL,
+        layout: pipelineLayout,
+        shader: shader
+      )
+      let s = $pipeline
+      check "WgComputePipeline" in s
+      check "compute_main" in s
+
+    test "WgComputePipeline isValid":
+      var shader = WgShaderModule(
+        device: nil,
+        handle: WGPU_SHADER_NULL,
+        source: "",
+        entryPoint: "main"
+      )
+      var pipelineLayout = WgPipelineLayout(
+        device: nil,
+        handle: WGPU_PIPELINE_LAYOUT_NULL,
+        bindGroupLayouts: @[]
+      )
+      var pipeline = WgComputePipeline(
+        device: nil,
+        handle: WGPU_PIPELINE_NULL,
+        layout: pipelineLayout,
+        shader: shader
+      )
+      check pipeline.isValid == false
+
+  suite "Bind Group Management":
+    test "WGPU_BIND_GROUP_NULL constant":
+      check WGPU_BIND_GROUP_NULL == WGPUBindGroup(nil)
+
+    test "WgBindGroupEntry creation":
+      var buffer = WgBuffer(
+        device: nil,
+        handle: WGPU_BUFFER_NULL,
+        size: 1024,
+        usage: {wbuStorage},
+        mappedPtr: nil,
+        isMapped: false
+      )
+      let entry = newBindGroupEntry(0, buffer)
+      check entry.binding == 0
+      check entry.offset == 0
+      check entry.size == 1024
+
+    test "WgBindGroupEntry with offset and size":
+      var buffer = WgBuffer(
+        device: nil,
+        handle: WGPU_BUFFER_NULL,
+        size: 4096,
+        usage: {wbuStorage},
+        mappedPtr: nil,
+        isMapped: false
+      )
+      let entry = newBindGroupEntry(1, buffer, offset = 256, size = 512)
+      check entry.binding == 1
+      check entry.offset == 256
+      check entry.size == 512
+
+    test "WgBindGroupEntry string representation":
+      var buffer = WgBuffer(
+        device: nil,
+        handle: WGPU_BUFFER_NULL,
+        size: 1024,
+        usage: {wbuStorage},
+        mappedPtr: nil,
+        isMapped: false
+      )
+      let entry = newBindGroupEntry(0, buffer)
+      let s = $entry
+      check "WgBindGroupEntry" in s
+      check "binding=0" in s
+      check "1024" in s
+
+    test "WgBindGroup string representation":
+      var layout = WgBindGroupLayout(
+        device: nil,
+        handle: WGPU_BIND_GROUP_LAYOUT_NULL,
+        entries: @[]
+      )
+      var bindGroup = WgBindGroup(
+        device: nil,
+        handle: WGPU_BIND_GROUP_NULL,
+        layout: layout,
+        entries: @[]
+      )
+      let s = $bindGroup
+      check "WgBindGroup" in s
+      check "entries=0" in s
+
+    test "WgBindGroup isValid":
+      var layout = WgBindGroupLayout(
+        device: nil,
+        handle: WGPU_BIND_GROUP_LAYOUT_NULL,
+        entries: @[]
+      )
+      var bindGroup = WgBindGroup(
+        device: nil,
+        handle: WGPU_BIND_GROUP_NULL,
+        layout: layout,
+        entries: @[]
+      )
+      check bindGroup.isValid == false
+
+    test "WgBindGroup entryCount":
+      var buffer1 = WgBuffer(
+        device: nil,
+        handle: WGPU_BUFFER_NULL,
+        size: 1024,
+        usage: {wbuStorage},
+        mappedPtr: nil,
+        isMapped: false
+      )
+      var buffer2 = WgBuffer(
+        device: nil,
+        handle: WGPU_BUFFER_NULL,
+        size: 2048,
+        usage: {wbuStorage},
+        mappedPtr: nil,
+        isMapped: false
+      )
+      var layout = WgBindGroupLayout(
+        device: nil,
+        handle: WGPU_BIND_GROUP_LAYOUT_NULL,
+        entries: @[]
+      )
+      var bindGroup = WgBindGroup(
+        device: nil,
+        handle: WGPU_BIND_GROUP_NULL,
+        layout: layout,
+        entries: @[newBindGroupEntry(0, buffer1), newBindGroupEntry(1, buffer2)]
+      )
+      check bindGroup.entryCount == 2
+
+    test "newBindGroup rejects empty entries":
+      var layout = WgBindGroupLayout(
+        device: nil,
+        handle: WGPU_BIND_GROUP_LAYOUT_NULL,
+        entries: @[]
+      )
+      let r = newBindGroup(nil, layout, @[])
+      check r.isErr
+      check r.error.kind == ekBindGroupCreationFailed
+
+when webgpuAvailable:
+  echo "nim-webgpu-compute v0.0.6 - All tests passed! (with WebGPU)"
+else:
+  echo "nim-webgpu-compute v0.0.6 - All tests passed! (WebGPU tests skipped)"
