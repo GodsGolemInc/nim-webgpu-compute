@@ -17,6 +17,7 @@ when defined(testWithWebGPU):
   import ../src/nim_webgpu_compute/bindgroup
   import ../src/nim_webgpu_compute/command
   import ../src/nim_webgpu_compute/query
+  import ../src/nim_webgpu_compute/indirect
   const webgpuAvailable = true
 else:
   const webgpuAvailable = false
@@ -896,7 +897,198 @@ when webgpuAvailable:
       else:
         check false
 
+suite "FFI Indirect Dispatch Types":
+  test "WGPUBufferUsage_Indirect constant":
+    check WGPUBufferUsage_Indirect == WGPUBufferUsage(0x100)
+
+  test "Indirect dispatch error kinds exist":
+    check ekIndirectBufferInvalid == NwgErrorKind.ekIndirectBufferInvalid
+    check ekIndirectOffsetInvalid == NwgErrorKind.ekIndirectOffsetInvalid
+    check ekIndirectBufferUsageMissing == NwgErrorKind.ekIndirectBufferUsageMissing
+
 when webgpuAvailable:
-  echo "nim-webgpu-compute v0.0.9 - All tests passed! (with WebGPU)"
+  suite "FFI Indirect Dispatch Bindings":
+    test "wgpuComputePassEncoderDispatchWorkgroupsIndirect proc exists":
+      when declared(wgpuComputePassEncoderDispatchWorkgroupsIndirect):
+        check true
+      else:
+        check false
+
+    test "wgpuComputePassEncoderInsertDebugMarker proc exists":
+      when declared(wgpuComputePassEncoderInsertDebugMarker):
+        check true
+      else:
+        check false
+
+    test "wgpuComputePassEncoderPushDebugGroup proc exists":
+      when declared(wgpuComputePassEncoderPushDebugGroup):
+        check true
+      else:
+        check false
+
+    test "wgpuComputePassEncoderPopDebugGroup proc exists":
+      when declared(wgpuComputePassEncoderPopDebugGroup):
+        check true
+      else:
+        check false
+
+  suite "Indirect Dispatch Management":
+    test "INDIRECT_DISPATCH_SIZE constant":
+      check INDIRECT_DISPATCH_SIZE == 12
+
+    test "INDIRECT_DISPATCH_ALIGNMENT constant":
+      check INDIRECT_DISPATCH_ALIGNMENT == 4
+
+    test "newDispatchIndirectArgs creation":
+      let args = newDispatchIndirectArgs(64, 8, 1)
+      check args.workgroupCountX == 64
+      check args.workgroupCountY == 8
+      check args.workgroupCountZ == 1
+
+    test "newDispatchIndirectArgs default Y and Z":
+      let args = newDispatchIndirectArgs(32)
+      check args.workgroupCountX == 32
+      check args.workgroupCountY == 1
+      check args.workgroupCountZ == 1
+
+    test "WgDispatchIndirectArgs toBytes":
+      let args = newDispatchIndirectArgs(1, 2, 3)
+      let bytes = args.toBytes()
+      check bytes.len == 12
+      # Check first uint32 is 1 (little endian)
+      check bytes[0] == 1
+      check bytes[1] == 0
+      check bytes[2] == 0
+      check bytes[3] == 0
+      # Check second uint32 is 2
+      check bytes[4] == 2
+      check bytes[5] == 0
+      check bytes[6] == 0
+      check bytes[7] == 0
+      # Check third uint32 is 3
+      check bytes[8] == 3
+      check bytes[9] == 0
+      check bytes[10] == 0
+      check bytes[11] == 0
+
+    test "WgDispatchIndirectArgs fromBytes":
+      var data: array[12, byte]
+      data[0] = 10; data[1] = 0; data[2] = 0; data[3] = 0
+      data[4] = 20; data[5] = 0; data[6] = 0; data[7] = 0
+      data[8] = 30; data[9] = 0; data[10] = 0; data[11] = 0
+      let args = fromBytes(data)
+      check args.workgroupCountX == 10
+      check args.workgroupCountY == 20
+      check args.workgroupCountZ == 30
+
+    test "WgDispatchIndirectArgs roundtrip":
+      let original = newDispatchIndirectArgs(100, 200, 300)
+      let bytes = original.toBytes()
+      let parsed = fromBytes(bytes)
+      check original == parsed
+
+    test "WgDispatchIndirectArgs totalWorkgroups":
+      let args = newDispatchIndirectArgs(10, 20, 30)
+      check args.totalWorkgroups == 10 * 20 * 30
+
+    test "WgDispatchIndirectArgs string representation":
+      let args = newDispatchIndirectArgs(4, 8, 2)
+      let s = $args
+      check "WgDispatchIndirectArgs" in s
+      check "4" in s
+      check "8" in s
+      check "2" in s
+
+    test "WgDispatchIndirectArgs equality":
+      let args1 = newDispatchIndirectArgs(1, 2, 3)
+      let args2 = newDispatchIndirectArgs(1, 2, 3)
+      let args3 = newDispatchIndirectArgs(1, 2, 4)
+      check args1 == args2
+      check args1 != args3
+
+    test "getDispatchOffset":
+      check getDispatchOffset(0) == 0
+      check getDispatchOffset(1) == 12
+      check getDispatchOffset(2) == 24
+      check getDispatchOffset(10) == 120
+
+    test "WgIndirectBuffer string representation":
+      var buffer = WgIndirectBuffer(
+        device: nil,
+        handle: WGPU_BUFFER_NULL,
+        size: 48,
+        maxDispatches: 4,
+        label: "MyIndirectBuffer"
+      )
+      let s = $buffer
+      check "WgIndirectBuffer" in s
+      check "maxDispatches=4" in s
+      check "48" in s
+      check "MyIndirectBuffer" in s
+
+    test "WgIndirectBuffer isValid":
+      var buffer = WgIndirectBuffer(
+        device: nil,
+        handle: WGPU_BUFFER_NULL,
+        size: 12,
+        maxDispatches: 1,
+        label: ""
+      )
+      check buffer.isValid == false
+
+    test "validateIndirectBuffer null buffer":
+      var buffer = WgBuffer(
+        device: nil,
+        handle: WGPU_BUFFER_NULL,
+        size: 1024,
+        usage: {wbuIndirect, wbuCopyDst},
+        mappedPtr: nil,
+        isMapped: false
+      )
+      let res = validateIndirectBuffer(buffer)
+      check res.isErr
+      check res.error.kind == ekIndirectBufferInvalid
+
+    test "validateIndirectBuffer missing usage":
+      var buffer = WgBuffer(
+        device: nil,
+        handle: cast[WGPUBuffer](cast[pointer](1)),  # Non-null but fake
+        size: 1024,
+        usage: {wbuStorage, wbuCopyDst},  # Missing wbuIndirect
+        mappedPtr: nil,
+        isMapped: false
+      )
+      let res = validateIndirectBuffer(buffer)
+      check res.isErr
+      check res.error.kind == ekIndirectBufferUsageMissing
+
+    test "validateIndirectBuffer bad offset":
+      var buffer = WgBuffer(
+        device: nil,
+        handle: cast[WGPUBuffer](cast[pointer](1)),  # Non-null but fake
+        size: 1024,
+        usage: {wbuIndirect, wbuCopyDst},
+        mappedPtr: nil,
+        isMapped: false
+      )
+      let res = validateIndirectBuffer(buffer, 5)  # Not aligned to 4
+      check res.isErr
+      check res.error.kind == ekIndirectOffsetInvalid
+
+    test "validateIndirectBuffer size overflow":
+      var buffer = WgBuffer(
+        device: nil,
+        handle: cast[WGPUBuffer](cast[pointer](1)),  # Non-null but fake
+        size: 10,  # Too small for INDIRECT_DISPATCH_SIZE (12)
+        usage: {wbuIndirect, wbuCopyDst},
+        mappedPtr: nil,
+        isMapped: false
+      )
+      let res = validateIndirectBuffer(buffer)
+      check res.isErr
+      check res.error.kind == ekIndirectOffsetInvalid
+
+when webgpuAvailable:
+  echo "nim-webgpu-compute v0.1.0 - All tests passed! (with WebGPU)"
 else:
-  echo "nim-webgpu-compute v0.0.9 - All tests passed! (WebGPU tests skipped)"
+  echo "nim-webgpu-compute v0.1.0 - All tests passed! (WebGPU tests skipped)"

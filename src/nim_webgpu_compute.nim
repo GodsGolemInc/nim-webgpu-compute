@@ -12,6 +12,7 @@ import nim_webgpu_compute/pipeline
 import nim_webgpu_compute/bindgroup
 import nim_webgpu_compute/command
 import nim_webgpu_compute/query
+import nim_webgpu_compute/indirect
 
 export types
 export wgpu
@@ -23,3 +24,4 @@ export pipeline
 export bindgroup
 export command
 export query
+export indirect

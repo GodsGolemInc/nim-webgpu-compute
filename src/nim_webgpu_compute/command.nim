@@ -139,6 +139,30 @@ proc dispatchWorkgroups*(pass: WgComputePass,
   ## Dispatch compute work.
   wgpuComputePassEncoderDispatchWorkgroups(pass.handle, workgroupCountX, workgroupCountY, workgroupCountZ)
 
+proc dispatchWorkgroupsIndirect*(pass: WgComputePass, indirectBuffer: WGPUBuffer,
+                                 indirectOffset: uint64 = 0) =
+  ## Dispatch compute work with workgroup counts read from a buffer.
+  ## The buffer must contain 3 uint32 values at the specified offset:
+  ## workgroupCountX, workgroupCountY, workgroupCountZ.
+  wgpuComputePassEncoderDispatchWorkgroupsIndirect(pass.handle, indirectBuffer, indirectOffset)
+
+proc dispatchWorkgroupsIndirect*(pass: WgComputePass, buffer: WgBuffer,
+                                 indirectOffset: uint64 = 0) =
+  ## Dispatch compute work with workgroup counts read from a WgBuffer.
+  wgpuComputePassEncoderDispatchWorkgroupsIndirect(pass.handle, buffer.handle, indirectOffset)
+
+proc insertDebugMarker*(pass: WgComputePass, label: string) =
+  ## Insert a debug marker for debugging tools.
+  wgpuComputePassEncoderInsertDebugMarker(pass.handle, label.cstring)
+
+proc pushDebugGroup*(pass: WgComputePass, label: string) =
+  ## Begin a debug group.
+  wgpuComputePassEncoderPushDebugGroup(pass.handle, label.cstring)
+
+proc popDebugGroup*(pass: WgComputePass) =
+  ## End the current debug group.
+  wgpuComputePassEncoderPopDebugGroup(pass.handle)
+
 proc endPass*(pass: WgComputePass) =
   ## End the compute pass.
   if not pass.ended:

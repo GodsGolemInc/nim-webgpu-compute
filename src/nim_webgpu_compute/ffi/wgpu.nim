@@ -76,7 +76,11 @@ proc wgpuComputePassEncoderDrop*(encoder: WGPUComputePassEncoder) {.cdecl, dynli
 proc wgpuComputePassEncoderSetPipeline*(encoder: WGPUComputePassEncoder, pipeline: WGPUComputePipeline) {.cdecl, dynlib: wgpuLib, importc.}
 proc wgpuComputePassEncoderSetBindGroup*(encoder: WGPUComputePassEncoder, groupIndex: uint32, group: WGPUBindGroup, dynamicOffsetCount: csize_t, dynamicOffsets: ptr uint32) {.cdecl, dynlib: wgpuLib, importc.}
 proc wgpuComputePassEncoderDispatchWorkgroups*(encoder: WGPUComputePassEncoder, workgroupCountX: uint32, workgroupCountY: uint32, workgroupCountZ: uint32) {.cdecl, dynlib: wgpuLib, importc.}
+proc wgpuComputePassEncoderDispatchWorkgroupsIndirect*(encoder: WGPUComputePassEncoder, indirectBuffer: WGPUBuffer, indirectOffset: uint64) {.cdecl, dynlib: wgpuLib, importc.}
 proc wgpuComputePassEncoderEnd*(encoder: WGPUComputePassEncoder) {.cdecl, dynlib: wgpuLib, importc.}
+proc wgpuComputePassEncoderInsertDebugMarker*(encoder: WGPUComputePassEncoder, markerLabel: cstring) {.cdecl, dynlib: wgpuLib, importc.}
+proc wgpuComputePassEncoderPushDebugGroup*(encoder: WGPUComputePassEncoder, groupLabel: cstring) {.cdecl, dynlib: wgpuLib, importc.}
+proc wgpuComputePassEncoderPopDebugGroup*(encoder: WGPUComputePassEncoder) {.cdecl, dynlib: wgpuLib, importc.}
 
 # Command Buffer
 proc wgpuCommandBufferDrop*(commandBuffer: WGPUCommandBuffer) {.cdecl, dynlib: wgpuLib, importc.}

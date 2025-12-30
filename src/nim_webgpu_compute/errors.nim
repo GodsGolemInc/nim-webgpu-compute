@@ -24,6 +24,12 @@ type
     ekInvalidSize = "Invalid size"
     ekValidationError = "Validation error"
     ekDeviceLost = "Device lost"
+
+    # Indirect dispatch errors
+    ekIndirectBufferInvalid = "Invalid indirect buffer"
+    ekIndirectOffsetInvalid = "Invalid indirect offset"
+    ekIndirectBufferUsageMissing = "Buffer missing Indirect usage flag"
+
     ekUnknown = "Unknown WebGPU error"
 
   NwgError* = object
