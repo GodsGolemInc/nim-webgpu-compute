@@ -9,7 +9,7 @@ import device
 
 type
   WgShaderModule* = ref object
-    device*: WgpuDevice
+    device*: NwgDevice
     handle*: WGPUShaderModule
     source*: string
     entryPoint*: string
@@ -30,7 +30,7 @@ type
 const
   WGPUSType_ShaderModuleWGSLDescriptor = 6'u32
 
-proc newShaderModule*(device: WgpuDevice, wgslCode: string,
+proc newShaderModule*(device: NwgDevice, wgslCode: string,
                       entryPoint: string = "main"): NwgResult[WgShaderModule] =
   ## Create a shader module from WGSL source code.
   if wgslCode.len == 0:
@@ -49,7 +49,7 @@ proc newShaderModule*(device: WgpuDevice, wgslCode: string,
     label: nil
   )
 
-  let handle = wgpuDeviceCreateShaderModule(device.handle, addr desc)
+  let handle = wgpuDeviceCreateShaderModule(device.raw, addr desc)
   if handle == WGPU_SHADER_NULL:
     return err[WgShaderModule](ekShaderCompilationFailed, "wgpuDeviceCreateShaderModule failed")
 

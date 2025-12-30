@@ -1,6 +1,6 @@
 # Package
 
-version       = "0.0.1"
+version       = "0.0.11"
 author        = "jasagiri"
 description   = "WebGPU compute backend for Nim ML framework (wgpu-native)"
 license       = "Apache-2.0"

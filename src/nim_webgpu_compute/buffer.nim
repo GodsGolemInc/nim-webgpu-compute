@@ -2,6 +2,7 @@
 ##
 ## High-level API for WebGPU buffer operations.
 
+import strutils
 import ffi/types
 import ffi/wgpu
 import errors
@@ -21,7 +22,7 @@ type
     wbuQueryResolve = 0x0200 ## Buffer can be used for query resolve
 
   WgBuffer* = ref object
-    device*: WgpuDevice
+    device*: NwgDevice
     handle*: WGPUBuffer
     size*: uint64
     usage*: set[WgBufferUsage]
@@ -43,7 +44,7 @@ proc usageToFlags(usage: set[WgBufferUsage]): WGPUBufferUsage =
   if wbuQueryResolve in usage: flags = flags or 0x0200
   WGPUBufferUsage(flags)
 
-proc createBuffer*(device: WgpuDevice, size: uint64,
+proc createBuffer*(device: NwgDevice, size: uint64,
                    usage: set[WgBufferUsage]): NwgResult[WgBuffer] =
   ## Create a buffer with specified size and usage.
   if size == 0:
@@ -62,15 +63,15 @@ proc createBuffer*(device: WgpuDevice, size: uint64,
     isMapped: false
   ))
 
-proc createStorageBuffer*(device: WgpuDevice, size: uint64): NwgResult[WgBuffer] =
+proc createStorageBuffer*(device: NwgDevice, size: uint64): NwgResult[WgBuffer] =
   ## Create a storage buffer (readable/writable from shaders).
   createBuffer(device, size, {wbuStorage, wbuCopySrc, wbuCopyDst})
 
-proc createUniformBuffer*(device: WgpuDevice, size: uint64): NwgResult[WgBuffer] =
+proc createUniformBuffer*(device: NwgDevice, size: uint64): NwgResult[WgBuffer] =
   ## Create a uniform buffer.
   createBuffer(device, size, {wbuUniform, wbuCopyDst})
 
-proc createStagingBuffer*(device: WgpuDevice, size: uint64,
+proc createStagingBuffer*(device: NwgDevice, size: uint64,
                           forRead: bool = true): NwgResult[WgBuffer] =
   ## Create a staging buffer for CPU-GPU transfers.
   if forRead:

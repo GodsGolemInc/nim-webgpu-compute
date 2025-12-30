@@ -30,17 +30,17 @@ type
     minBindingSize*: uint64
 
   WgBindGroupLayout* = ref object
-    device*: WgpuDevice
+    device*: NwgDevice
     handle*: WGPUBindGroupLayout
     entries*: seq[WgBindGroupLayoutEntry]
 
   WgPipelineLayout* = ref object
-    device*: WgpuDevice
+    device*: NwgDevice
     handle*: WGPUPipelineLayout
     bindGroupLayouts*: seq[WgBindGroupLayout]
 
   WgComputePipeline* = ref object
-    device*: WgpuDevice
+    device*: NwgDevice
     handle*: WGPUComputePipeline
     layout*: WgPipelineLayout
     shader*: WgShaderModule
@@ -118,6 +118,9 @@ const
 proc `or`*(a, b: WgShaderStageFlags): WgShaderStageFlags =
   WgShaderStageFlags(uint32(a) or uint32(b))
 
+proc `==`*(a, b: WgShaderStageFlags): bool =
+  uint32(a) == uint32(b)
+
 proc newBindGroupLayoutEntry*(binding: uint32, visibility: WgShaderStageFlags,
                                bufferType: WgBufferBindingType,
                                hasDynamicOffset: bool = false,
@@ -150,7 +153,7 @@ proc uniformBufferEntry*(binding: uint32): WgBindGroupLayoutEntry =
     minBindingSize: 0
   )
 
-proc newBindGroupLayout*(device: WgpuDevice,
+proc newBindGroupLayout*(device: NwgDevice,
                          entries: openArray[WgBindGroupLayoutEntry]): NwgResult[WgBindGroupLayout] =
   ## Create a bind group layout from entries.
   var ffiEntries: seq[WGPUBindGroupLayoutEntry]
@@ -178,7 +181,7 @@ proc newBindGroupLayout*(device: WgpuDevice,
     entries: if ffiEntries.len > 0: addr ffiEntries[0] else: nil
   )
 
-  let handle = wgpuDeviceCreateBindGroupLayout(device.handle, addr desc)
+  let handle = wgpuDeviceCreateBindGroupLayout(device.raw, addr desc)
   if handle == WGPU_BIND_GROUP_LAYOUT_NULL:
     return err[WgBindGroupLayout](ekLayoutCreationFailed, "wgpuDeviceCreateBindGroupLayout failed")
 
@@ -196,7 +199,7 @@ proc destroy*(layout: WgBindGroupLayout) =
 proc isValid*(layout: WgBindGroupLayout): bool =
   layout.handle != WGPU_BIND_GROUP_LAYOUT_NULL
 
-proc newPipelineLayout*(device: WgpuDevice,
+proc newPipelineLayout*(device: NwgDevice,
                         bindGroupLayouts: openArray[WgBindGroupLayout]): NwgResult[WgPipelineLayout] =
   ## Create a pipeline layout from bind group layouts.
   var layoutHandles: seq[WGPUBindGroupLayout]
@@ -210,7 +213,7 @@ proc newPipelineLayout*(device: WgpuDevice,
     bindGroupLayouts: if layoutHandles.len > 0: addr layoutHandles[0] else: nil
   )
 
-  let handle = wgpuDeviceCreatePipelineLayout(device.handle, addr desc)
+  let handle = wgpuDeviceCreatePipelineLayout(device.raw, addr desc)
   if handle == WGPU_PIPELINE_LAYOUT_NULL:
     return err[WgPipelineLayout](ekLayoutCreationFailed, "wgpuDeviceCreatePipelineLayout failed")
 
@@ -228,7 +231,7 @@ proc destroy*(layout: WgPipelineLayout) =
 proc isValid*(layout: WgPipelineLayout): bool =
   layout.handle != WGPU_PIPELINE_LAYOUT_NULL
 
-proc newComputePipeline*(device: WgpuDevice, layout: WgPipelineLayout,
+proc newComputePipeline*(device: NwgDevice, layout: WgPipelineLayout,
                          shader: WgShaderModule): NwgResult[WgComputePipeline] =
   ## Create a compute pipeline.
   var desc = WGPUComputePipelineDescriptor(
@@ -242,7 +245,7 @@ proc newComputePipeline*(device: WgpuDevice, layout: WgPipelineLayout,
     )
   )
 
-  let handle = wgpuDeviceCreateComputePipeline(device.handle, addr desc)
+  let handle = wgpuDeviceCreateComputePipeline(device.raw, addr desc)
   if handle == WGPU_PIPELINE_NULL:
     return err[WgComputePipeline](ekPipelineCreationFailed, "wgpuDeviceCreateComputePipeline failed")
 

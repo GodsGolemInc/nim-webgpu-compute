@@ -11,7 +11,7 @@ import command
 
 type
   WgQuerySet* = ref object
-    device*: WgpuDevice
+    device*: NwgDevice
     handle*: WGPUQuerySet
     queryType*: WGPUQueryType
     count*: uint32
@@ -28,7 +28,7 @@ type
     queryType: WGPUQueryType
     count: uint32
 
-proc newTimestampQuerySet*(device: WgpuDevice, count: uint32): NwgResult[WgQuerySet] =
+proc newTimestampQuerySet*(device: NwgDevice, count: uint32): NwgResult[WgQuerySet] =
   ## Create a new timestamp query set.
   ## Note: Requires TimestampQuery feature to be enabled.
   var desc = WGPUQuerySetDescriptor(
@@ -38,7 +38,7 @@ proc newTimestampQuerySet*(device: WgpuDevice, count: uint32): NwgResult[WgQuery
     count: count
   )
 
-  let handle = wgpuDeviceCreateQuerySet(device.handle, addr desc)
+  let handle = wgpuDeviceCreateQuerySet(device.raw, addr desc)
   if handle == WGPU_QUERY_SET_NULL:
     return err[WgQuerySet](ekQuerySetCreationFailed,
       "wgpuDeviceCreateQuerySet failed - ensure TimestampQuery feature is enabled")
@@ -50,7 +50,7 @@ proc newTimestampQuerySet*(device: WgpuDevice, count: uint32): NwgResult[WgQuery
     count: count
   ))
 
-proc newOcclusionQuerySet*(device: WgpuDevice, count: uint32): NwgResult[WgQuerySet] =
+proc newOcclusionQuerySet*(device: NwgDevice, count: uint32): NwgResult[WgQuerySet] =
   ## Create a new occlusion query set.
   var desc = WGPUQuerySetDescriptor(
     nextInChain: nil,
@@ -59,7 +59,7 @@ proc newOcclusionQuerySet*(device: WgpuDevice, count: uint32): NwgResult[WgQuery
     count: count
   )
 
-  let handle = wgpuDeviceCreateQuerySet(device.handle, addr desc)
+  let handle = wgpuDeviceCreateQuerySet(device.raw, addr desc)
   if handle == WGPU_QUERY_SET_NULL:
     return err[WgQuerySet](ekQuerySetCreationFailed,
       "wgpuDeviceCreateQuerySet failed for occlusion query")

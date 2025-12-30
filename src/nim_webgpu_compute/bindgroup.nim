@@ -21,7 +21,7 @@ type
 
   WgBindGroup* = ref object
     ## A bind group represents a set of resources bound to a shader.
-    device*: WgpuDevice
+    device*: NwgDevice
     handle*: WGPUBindGroup
     layout*: WgBindGroupLayout
     entries*: seq[WgBindGroupEntry]
@@ -30,7 +30,7 @@ type
 
   WgBindGroupBuilder* = ref object
     ## Builder for constructing bind groups with a fluent API.
-    device*: WgpuDevice
+    device*: NwgDevice
     layout*: WgBindGroupLayout
     entries*: seq[WgBindGroupEntry]
     label*: string
@@ -59,9 +59,6 @@ type
 const
   WGPU_BIND_GROUP_NULL* = WGPUBindGroup(nil)
 
-proc `==`*(a, b: WGPUBindGroup): bool =
-  cast[pointer](a) == cast[pointer](b)
-
 proc newBindGroupEntry*(binding: uint32, buffer: WgBuffer,
                         offset: uint64 = 0, size: uint64 = 0,
                         hasDynamicOffset: bool = false): WgBindGroupEntry =
@@ -88,7 +85,7 @@ proc newDynamicBindGroupEntry*(binding: uint32, buffer: WgBuffer,
     hasDynamicOffset: true
   )
 
-proc newBindGroup*(device: WgpuDevice, layout: WgBindGroupLayout,
+proc newBindGroup*(device: NwgDevice, layout: WgBindGroupLayout,
                    entries: openArray[WgBindGroupEntry],
                    label: string = ""): NwgResult[WgBindGroup] =
   ## Create a bind group from a layout and entries.
@@ -119,7 +116,7 @@ proc newBindGroup*(device: WgpuDevice, layout: WgBindGroupLayout,
     entries: addr ffiEntries[0]
   )
 
-  let handle = wgpuDeviceCreateBindGroup(device.handle, addr desc)
+  let handle = wgpuDeviceCreateBindGroup(device.raw, addr desc)
   if handle == WGPU_BIND_GROUP_NULL:
     return err[WgBindGroup](ekBindGroupCreationFailed, "wgpuDeviceCreateBindGroup failed")
 
@@ -132,7 +129,7 @@ proc newBindGroup*(device: WgpuDevice, layout: WgBindGroupLayout,
     dynamicOffsetCount: dynamicCount
   ))
 
-proc newBindGroupFromBuffers*(device: WgpuDevice, layout: WgBindGroupLayout,
+proc newBindGroupFromBuffers*(device: NwgDevice, layout: WgBindGroupLayout,
                               buffers: openArray[WgBuffer]): NwgResult[WgBindGroup] =
   ## Create a bind group by binding buffers to consecutive bindings (0, 1, 2, ...).
   var entries: seq[WgBindGroupEntry]
@@ -173,7 +170,7 @@ proc `$`*(bindGroup: WgBindGroup): string =
 
 # Builder pattern for bind groups
 
-proc newBindGroupBuilder*(device: WgpuDevice, layout: WgBindGroupLayout): WgBindGroupBuilder =
+proc newBindGroupBuilder*(device: NwgDevice, layout: WgBindGroupLayout): WgBindGroupBuilder =
   ## Create a new bind group builder.
   WgBindGroupBuilder(
     device: device,

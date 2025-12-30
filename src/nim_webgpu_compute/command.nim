@@ -12,7 +12,7 @@ import bindgroup
 
 type
   WgCommandEncoder* = ref object
-    device*: WgpuDevice
+    device*: NwgDevice
     handle*: WGPUCommandEncoder
 
   WgComputePass* = ref object
@@ -37,14 +37,14 @@ type
     nextInChain: pointer
     label: cstring
 
-proc newCommandEncoder*(device: WgpuDevice): NwgResult[WgCommandEncoder] =
+proc newCommandEncoder*(device: NwgDevice): NwgResult[WgCommandEncoder] =
   ## Create a new command encoder.
   var desc = WGPUCommandEncoderDescriptor(
     nextInChain: nil,
     label: nil
   )
 
-  let handle = wgpuDeviceCreateCommandEncoder(device.handle, addr desc)
+  let handle = wgpuDeviceCreateCommandEncoder(device.raw, addr desc)
   if handle == WGPU_COMMAND_ENCODER_NULL:
     return err[WgCommandEncoder](ekCommandEncoderCreationFailed,
       "wgpuDeviceCreateCommandEncoder failed")
@@ -188,7 +188,7 @@ proc destroy*(cmdBuffer: WgCommandBuffer) =
 
 # Queue submission
 
-proc submit*(device: WgpuDevice, commandBuffers: openArray[WgCommandBuffer]): NwgResult[void] =
+proc submit*(device: NwgDevice, commandBuffers: openArray[WgCommandBuffer]): NwgResult[void] =
   ## Submit command buffers to the device queue.
   if commandBuffers.len == 0:
     return ok()
@@ -205,7 +205,7 @@ proc submit*(device: WgpuDevice, commandBuffers: openArray[WgCommandBuffer]): Nw
 
   ok()
 
-proc submitOne*(device: WgpuDevice, commandBuffer: WgCommandBuffer): NwgResult[void] =
+proc submitOne*(device: NwgDevice, commandBuffer: WgCommandBuffer): NwgResult[void] =
   ## Submit a single command buffer.
   submit(device, [commandBuffer])
 

@@ -83,12 +83,16 @@ proc adapterStatusToNwg*(s: WGPURequestAdapterStatus): NwgResult[void] =
   case s
   of WGPURequestAdapterStatus_Success: ok()
   of WGPURequestAdapterStatus_Unavailable: err[void](ekAdapterNotFound)
-  else: err[void](ekUnknown, "Adapter request failed: " & $s)
+  of WGPURequestAdapterStatus_InstanceDropped: err[void](ekUnknown, "Instance was dropped")
+  of WGPURequestAdapterStatus_Error: err[void](ekUnknown, "Adapter request error")
+  of WGPURequestAdapterStatus_Unknown: err[void](ekUnknown, "Unknown adapter status")
 
 proc deviceStatusToNwg*(s: WGPURequestDeviceStatus): NwgResult[void] =
   case s
   of WGPURequestDeviceStatus_Success: ok()
-  else: err[void](ekDeviceCreationFailed, "Device request failed: " & $s)
+  of WGPURequestDeviceStatus_InstanceDropped: err[void](ekDeviceCreationFailed, "Instance was dropped")
+  of WGPURequestDeviceStatus_Error: err[void](ekDeviceCreationFailed, "Device request error")
+  of WGPURequestDeviceStatus_Unknown: err[void](ekDeviceCreationFailed, "Unknown device status")
 
 proc bufferMapStatusToNwg*(s: WGPUBufferMapAsyncStatus): NwgResult[void] =
   case s

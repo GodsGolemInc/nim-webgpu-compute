@@ -30,17 +30,39 @@ type
   WGPUBool* = uint32
   WGPUFlags* = uint32
 
-  ## Request status
+  ## String view (wgpu-native 27.x)
+  WGPUStringView* = object
+    data*: cstring
+    length*: csize_t
+
+  ## Future (wgpu-native 27.x async API)
+  WGPUFuture* = object
+    id*: uint64
+
+  ## Callback mode
+  WGPUCallbackMode* {.size: sizeof(cint).} = enum
+    WGPUCallbackMode_WaitAnyOnly = 0x00000001
+    WGPUCallbackMode_AllowProcessEvents = 0x00000002
+    WGPUCallbackMode_AllowSpontaneous = 0x00000003
+
+  ## Chained struct (for extensions)
+  WGPUChainedStruct* = object
+    next*: pointer
+    sType*: uint32
+
+  ## Request status (wgpu-native 27.x values)
   WGPURequestAdapterStatus* {.size: sizeof(cint).} = enum
-    WGPURequestAdapterStatus_Success = 0
-    WGPURequestAdapterStatus_Unavailable = 1
-    WGPURequestAdapterStatus_Error = 2
-    WGPURequestAdapterStatus_Unknown = 3
+    WGPURequestAdapterStatus_Success = 0x00000001
+    WGPURequestAdapterStatus_InstanceDropped = 0x00000002
+    WGPURequestAdapterStatus_Unavailable = 0x00000003
+    WGPURequestAdapterStatus_Error = 0x00000004
+    WGPURequestAdapterStatus_Unknown = 0x00000005
 
   WGPURequestDeviceStatus* {.size: sizeof(cint).} = enum
-    WGPURequestDeviceStatus_Success = 0
-    WGPURequestDeviceStatus_Error = 1
-    WGPURequestDeviceStatus_Unknown = 2
+    WGPURequestDeviceStatus_Success = 0x00000001
+    WGPURequestDeviceStatus_InstanceDropped = 0x00000002
+    WGPURequestDeviceStatus_Error = 0x00000003
+    WGPURequestDeviceStatus_Unknown = 0x00000004
 
   ## Buffer map status
   WGPUBufferMapAsyncStatus* {.size: sizeof(cint).} = enum
@@ -126,12 +148,13 @@ type
 
   WGPUShaderStageFlags* = WGPUFlags
 
-  ## Buffer binding type
+  ## Buffer binding type (wgpu-native 27.x values)
   WGPUBufferBindingType* {.size: sizeof(cint).} = enum
-    WGPUBufferBindingType_Undefined = 0
-    WGPUBufferBindingType_Uniform = 1
-    WGPUBufferBindingType_Storage = 2
-    WGPUBufferBindingType_ReadOnlyStorage = 3
+    WGPUBufferBindingType_BindingNotUsed = 0x00000000
+    WGPUBufferBindingType_Undefined = 0x00000001
+    WGPUBufferBindingType_Uniform = 0x00000002
+    WGPUBufferBindingType_Storage = 0x00000003
+    WGPUBufferBindingType_ReadOnlyStorage = 0x00000004
 
   ## Query type
   WGPUQueryType* {.size: sizeof(cint).} = enum
@@ -153,8 +176,192 @@ type
     WGPUFeatureName_BGRA8UnormStorage = 0x0000000A
     WGPUFeatureName_Float32Filterable = 0x0000000B
 
-  ## Limits
+  ## Callback types (wgpu-native 27.x with 5 parameters)
+  WGPURequestAdapterCallback* = proc(status: WGPURequestAdapterStatus,
+                                      adapter: WGPUAdapter,
+                                      message: WGPUStringView,
+                                      userdata1: pointer,
+                                      userdata2: pointer) {.cdecl.}
+
+  WGPURequestDeviceCallback* = proc(status: WGPURequestDeviceStatus,
+                                     device: WGPUDevice,
+                                     message: WGPUStringView,
+                                     userdata1: pointer,
+                                     userdata2: pointer) {.cdecl.}
+
+  WGPUBufferMapCallback* = proc(status: WGPUBufferMapAsyncStatus,
+                                 userdata: pointer) {.cdecl.}
+
+  ## Callback info structs (wgpu-native 27.x)
+  WGPURequestDeviceCallbackInfo* = object
+    nextInChain*: ptr WGPUChainedStruct
+    mode*: WGPUCallbackMode
+    callback*: WGPURequestDeviceCallback
+    userdata1*: pointer
+    userdata2*: pointer
+
+  ## Descriptor structs
+  WGPUBufferDescriptor* = object
+    nextInChain*: ptr WGPUChainedStruct
+    label*: WGPUStringView
+    usage*: WGPUBufferUsageFlags
+    size*: uint64
+    mappedAtCreation*: WGPUBool
+
+  WGPUShaderModuleDescriptor* = object
+    nextInChain*: ptr WGPUChainedStruct
+    label*: WGPUStringView
+
+  WGPUShaderSourceWGSL* = object
+    chain*: WGPUChainedStruct
+    code*: WGPUStringView
+
+  ## SType values for chained structs
+  WGPUSType* {.size: sizeof(uint32).} = enum
+    WGPUSType_ShaderSourceSPIRV = 0x00000001
+    WGPUSType_ShaderSourceWGSL = 0x00000002
+
+  ## Buffer binding layout
+  WGPUBufferBindingLayout* = object
+    nextInChain*: ptr WGPUChainedStruct
+    `type`*: WGPUBufferBindingType
+    hasDynamicOffset*: WGPUBool
+    minBindingSize*: uint64
+
+  ## Sampler binding type
+  WGPUSamplerBindingType* {.size: sizeof(cint).} = enum
+    WGPUSamplerBindingType_BindingNotUsed = 0x00000000
+    WGPUSamplerBindingType_Undefined = 0x00000001
+    WGPUSamplerBindingType_Filtering = 0x00000002
+    WGPUSamplerBindingType_NonFiltering = 0x00000003
+
+  ## Texture sample type
+  WGPUTextureSampleType* {.size: sizeof(cint).} = enum
+    WGPUTextureSampleType_BindingNotUsed = 0x00000000
+    WGPUTextureSampleType_Undefined = 0x00000001
+    WGPUTextureSampleType_Float = 0x00000002
+    WGPUTextureSampleType_UnfilterableFloat = 0x00000003
+    WGPUTextureSampleType_Depth = 0x00000004
+    WGPUTextureSampleType_Sint = 0x00000005
+    WGPUTextureSampleType_Uint = 0x00000006
+
+  ## Texture view dimension
+  WGPUTextureViewDimension* {.size: sizeof(cint).} = enum
+    WGPUTextureViewDimension_Undefined = 0x00000000
+    WGPUTextureViewDimension_1D = 0x00000001
+    WGPUTextureViewDimension_2D = 0x00000002
+    WGPUTextureViewDimension_2DArray = 0x00000003
+    WGPUTextureViewDimension_Cube = 0x00000004
+    WGPUTextureViewDimension_CubeArray = 0x00000005
+    WGPUTextureViewDimension_3D = 0x00000006
+
+  ## Storage texture access
+  WGPUStorageTextureAccess* {.size: sizeof(cint).} = enum
+    WGPUStorageTextureAccess_BindingNotUsed = 0x00000000
+    WGPUStorageTextureAccess_Undefined = 0x00000001
+    WGPUStorageTextureAccess_WriteOnly = 0x00000002
+    WGPUStorageTextureAccess_ReadOnly = 0x00000003
+    WGPUStorageTextureAccess_ReadWrite = 0x00000004
+
+  ## Texture format (subset)
+  WGPUTextureFormat* {.size: sizeof(cint).} = enum
+    WGPUTextureFormat_Undefined = 0x00000000
+
+  ## Sampler binding layout
+  WGPUSamplerBindingLayout* = object
+    nextInChain*: ptr WGPUChainedStruct
+    `type`*: WGPUSamplerBindingType
+
+  ## Texture binding layout
+  WGPUTextureBindingLayout* = object
+    nextInChain*: ptr WGPUChainedStruct
+    sampleType*: WGPUTextureSampleType
+    viewDimension*: WGPUTextureViewDimension
+    multisampled*: WGPUBool
+
+  ## Storage texture binding layout
+  WGPUStorageTextureBindingLayout* = object
+    nextInChain*: ptr WGPUChainedStruct
+    access*: WGPUStorageTextureAccess
+    format*: WGPUTextureFormat
+    viewDimension*: WGPUTextureViewDimension
+
+  ## Bind group layout entry
+  WGPUBindGroupLayoutEntry* = object
+    nextInChain*: ptr WGPUChainedStruct
+    binding*: uint32
+    visibility*: WGPUShaderStageFlags
+    buffer*: WGPUBufferBindingLayout
+    sampler*: WGPUSamplerBindingLayout
+    texture*: WGPUTextureBindingLayout
+    storageTexture*: WGPUStorageTextureBindingLayout
+
+  ## Bind group layout descriptor
+  WGPUBindGroupLayoutDescriptor* = object
+    nextInChain*: ptr WGPUChainedStruct
+    label*: WGPUStringView
+    entryCount*: csize_t
+    entries*: ptr WGPUBindGroupLayoutEntry
+
+  ## Bind group entry
+  WGPUBindGroupEntry* = object
+    nextInChain*: ptr WGPUChainedStruct
+    binding*: uint32
+    buffer*: WGPUBuffer
+    offset*: uint64
+    size*: uint64
+    sampler*: WGPUSampler
+    textureView*: WGPUTextureView
+
+  ## Bind group descriptor
+  WGPUBindGroupDescriptor* = object
+    nextInChain*: ptr WGPUChainedStruct
+    label*: WGPUStringView
+    layout*: WGPUBindGroupLayout
+    entryCount*: csize_t
+    entries*: ptr WGPUBindGroupEntry
+
+  ## Pipeline layout descriptor
+  WGPUPipelineLayoutDescriptor* = object
+    nextInChain*: ptr WGPUChainedStruct
+    label*: WGPUStringView
+    bindGroupLayoutCount*: csize_t
+    bindGroupLayouts*: ptr WGPUBindGroupLayout
+
+  ## Programmable stage descriptor
+  WGPUProgrammableStageDescriptor* = object
+    nextInChain*: ptr WGPUChainedStruct
+    module*: WGPUShaderModule
+    entryPoint*: WGPUStringView
+    constantCount*: csize_t
+    constants*: pointer  # WGPUConstantEntry*
+
+  ## Compute pipeline descriptor
+  WGPUComputePipelineDescriptor* = object
+    nextInChain*: ptr WGPUChainedStruct
+    label*: WGPUStringView
+    layout*: WGPUPipelineLayout
+    compute*: WGPUProgrammableStageDescriptor
+
+  ## Command encoder descriptor
+  WGPUCommandEncoderDescriptor* = object
+    nextInChain*: ptr WGPUChainedStruct
+    label*: WGPUStringView
+
+  ## Command buffer descriptor
+  WGPUCommandBufferDescriptor* = object
+    nextInChain*: ptr WGPUChainedStruct
+    label*: WGPUStringView
+
+  ## Compute pass descriptor
+  WGPUComputePassDescriptor* = object
+    nextInChain*: ptr WGPUChainedStruct
+    label*: WGPUStringView
+    timestampWrites*: pointer  # WGPUComputePassTimestampWrites*
+
+  ## Limits (matches wgpu-native 27.x WGPULimits struct)
   WGPULimits* = object
+    nextInChain*: pointer  # WGPUChainedStructOut*
     maxTextureDimension1D*: uint32
     maxTextureDimension2D*: uint32
     maxTextureDimension3D*: uint32
@@ -177,7 +384,6 @@ type
     maxBufferSize*: uint64
     maxVertexAttributes*: uint32
     maxVertexBufferArrayStride*: uint32
-    maxInterStageShaderComponents*: uint32
     maxInterStageShaderVariables*: uint32
     maxColorAttachments*: uint32
     maxColorAttachmentBytesPerSample*: uint32
@@ -202,24 +408,45 @@ const
   WGPU_COMMAND_BUFFER_NULL* = WGPUCommandBuffer(nil)
   WGPU_QUERY_SET_NULL* = WGPUQuerySet(nil)
 
-# Equality operators
+# Equality operators for all handle types
 proc `==`*(a, b: WGPUInstance): bool = cast[pointer](a) == cast[pointer](b)
 proc `==`*(a, b: WGPUAdapter): bool = cast[pointer](a) == cast[pointer](b)
 proc `==`*(a, b: WGPUDevice): bool = cast[pointer](a) == cast[pointer](b)
+proc `==`*(a, b: WGPUQueue): bool = cast[pointer](a) == cast[pointer](b)
 proc `==`*(a, b: WGPUBuffer): bool = cast[pointer](a) == cast[pointer](b)
+proc `==`*(a, b: WGPUTexture): bool = cast[pointer](a) == cast[pointer](b)
+proc `==`*(a, b: WGPUTextureView): bool = cast[pointer](a) == cast[pointer](b)
+proc `==`*(a, b: WGPUSampler): bool = cast[pointer](a) == cast[pointer](b)
+proc `==`*(a, b: WGPUBindGroupLayout): bool = cast[pointer](a) == cast[pointer](b)
+proc `==`*(a, b: WGPUBindGroup): bool = cast[pointer](a) == cast[pointer](b)
+proc `==`*(a, b: WGPUPipelineLayout): bool = cast[pointer](a) == cast[pointer](b)
+proc `==`*(a, b: WGPUShaderModule): bool = cast[pointer](a) == cast[pointer](b)
 proc `==`*(a, b: WGPUComputePipeline): bool = cast[pointer](a) == cast[pointer](b)
+proc `==`*(a, b: WGPURenderPipeline): bool = cast[pointer](a) == cast[pointer](b)
 proc `==`*(a, b: WGPUCommandEncoder): bool = cast[pointer](a) == cast[pointer](b)
 proc `==`*(a, b: WGPUComputePassEncoder): bool = cast[pointer](a) == cast[pointer](b)
+proc `==`*(a, b: WGPURenderPassEncoder): bool = cast[pointer](a) == cast[pointer](b)
+proc `==`*(a, b: WGPURenderBundleEncoder): bool = cast[pointer](a) == cast[pointer](b)
 proc `==`*(a, b: WGPUCommandBuffer): bool = cast[pointer](a) == cast[pointer](b)
 proc `==`*(a, b: WGPUQuerySet): bool = cast[pointer](a) == cast[pointer](b)
+proc `==`*(a, b: WGPURenderBundle): bool = cast[pointer](a) == cast[pointer](b)
+proc `==`*(a, b: WGPUSurface): bool = cast[pointer](a) == cast[pointer](b)
 
 # String representation
 proc `$`*(s: WGPURequestAdapterStatus): string =
   case s
   of WGPURequestAdapterStatus_Success: "Success"
+  of WGPURequestAdapterStatus_InstanceDropped: "InstanceDropped"
   of WGPURequestAdapterStatus_Unavailable: "Unavailable"
   of WGPURequestAdapterStatus_Error: "Error"
   of WGPURequestAdapterStatus_Unknown: "Unknown"
+
+proc `$`*(s: WGPURequestDeviceStatus): string =
+  case s
+  of WGPURequestDeviceStatus_Success: "Success"
+  of WGPURequestDeviceStatus_InstanceDropped: "InstanceDropped"
+  of WGPURequestDeviceStatus_Error: "Error"
+  of WGPURequestDeviceStatus_Unknown: "Unknown"
 
 proc `$`*(t: WGPUBackendType): string =
   case t

@@ -137,22 +137,22 @@ suite "Error Handling":
 
 when webgpuAvailable:
   suite "Device Management":
-    test "WgpuAdapterInfo default values":
-      var info: WgpuAdapterInfo
+    test "NwgAdapterInfo default values":
+      var info: NwgAdapterInfo
       check info.name == ""
       check info.vendorId == 0
       check info.deviceId == 0
 
     test "isDiscreteGPU and isIntegratedGPU":
-      var discreteAdapter = WgpuAdapter(
+      var discreteAdapter = NwgAdapter(
         instance: nil,
-        handle: WGPU_ADAPTER_NULL,
-        info: WgpuAdapterInfo(adapterType: WGPUAdapterType_DiscreteGPU)
+        raw: WGPU_ADAPTER_NULL,
+        info: NwgAdapterInfo(adapterType: WGPUAdapterType_DiscreteGPU)
       )
-      var integratedAdapter = WgpuAdapter(
+      var integratedAdapter = NwgAdapter(
         instance: nil,
-        handle: WGPU_ADAPTER_NULL,
-        info: WgpuAdapterInfo(adapterType: WGPUAdapterType_IntegratedGPU)
+        raw: WGPU_ADAPTER_NULL,
+        info: NwgAdapterInfo(adapterType: WGPUAdapterType_IntegratedGPU)
       )
       check discreteAdapter.isDiscreteGPU == true
       check discreteAdapter.isIntegratedGPU == false
@@ -160,34 +160,34 @@ when webgpuAvailable:
       check integratedAdapter.isIntegratedGPU == true
 
     test "isCPU":
-      var cpuAdapter = WgpuAdapter(
+      var cpuAdapter = NwgAdapter(
         instance: nil,
-        handle: WGPU_ADAPTER_NULL,
-        info: WgpuAdapterInfo(adapterType: WGPUAdapterType_CPU)
+        raw: WGPU_ADAPTER_NULL,
+        info: NwgAdapterInfo(adapterType: WGPUAdapterType_CPU)
       )
       check cpuAdapter.isCPU == true
 
     test "backendName":
-      var metalAdapter = WgpuAdapter(
+      var metalAdapter = NwgAdapter(
         instance: nil,
-        handle: WGPU_ADAPTER_NULL,
-        info: WgpuAdapterInfo(backendType: WGPUBackendType_Metal)
+        raw: WGPU_ADAPTER_NULL,
+        info: NwgAdapterInfo(backendType: WGPUBackendType_Metal)
       )
       check metalAdapter.backendName == "Metal"
 
-    test "WgpuDevice string representation":
-      var device = WgpuDevice(
-        adapter: WgpuAdapter(
+    test "NwgDevice string representation":
+      var device = NwgDevice(
+        adapter: NwgAdapter(
           instance: nil,
-          handle: WGPU_ADAPTER_NULL,
-          info: WgpuAdapterInfo(name: "Test Adapter")
+          raw: WGPU_ADAPTER_NULL,
+          info: NwgAdapterInfo(name: "Test Adapter")
         ),
-        handle: WGPU_DEVICE_NULL,
+        raw: WGPU_DEVICE_NULL,
         queue: WGPU_QUEUE_NULL,
-        info: WgpuDeviceInfo()
+        info: NwgDeviceInfo()
       )
       let s = $device
-      check "WgpuDevice" in s
+      check "NwgDevice" in s
 
   suite "FFI Bindings":
     test "wgpuCreateInstance proc exists":
@@ -228,12 +228,12 @@ when webgpuAvailable:
 
   suite "Buffer Management":
     test "WgBufferUsage values":
-      check wbuMapRead == WgBufferUsage(0)
-      check wbuMapWrite == WgBufferUsage(1)
-      check wbuCopySrc == WgBufferUsage(2)
-      check wbuCopyDst == WgBufferUsage(3)
-      check wbuStorage == WgBufferUsage(7)
-      check wbuUniform == WgBufferUsage(6)
+      check ord(wbuMapRead) == 0x0001
+      check ord(wbuMapWrite) == 0x0002
+      check ord(wbuCopySrc) == 0x0004
+      check ord(wbuCopyDst) == 0x0008
+      check ord(wbuStorage) == 0x0080
+      check ord(wbuUniform) == 0x0040
 
     test "WgBuffer string representation":
       var buffer = WgBuffer(
@@ -989,7 +989,7 @@ when webgpuAvailable:
 
     test "WgDispatchIndirectArgs totalWorkgroups":
       let args = newDispatchIndirectArgs(10, 20, 30)
-      check args.totalWorkgroups == 10 * 20 * 30
+      check args.totalWorkgroups == 6000'u64
 
     test "WgDispatchIndirectArgs string representation":
       let args = newDispatchIndirectArgs(4, 8, 2)
@@ -1089,6 +1089,6 @@ when webgpuAvailable:
       check res.error.kind == ekIndirectOffsetInvalid
 
 when webgpuAvailable:
-  echo "nim-webgpu-compute v0.1.0 - All tests passed! (with WebGPU)"
+  echo "nim-webgpu-compute v0.0.10 - All tests passed! (with WebGPU)"
 else:
-  echo "nim-webgpu-compute v0.1.0 - All tests passed! (WebGPU tests skipped)"
+  echo "nim-webgpu-compute v0.0.10 - All tests passed! (WebGPU tests skipped)"

@@ -20,7 +20,7 @@ type
 
   WgIndirectBuffer* = ref object
     ## A buffer specifically for indirect dispatch commands.
-    device*: WgpuDevice
+    device*: NwgDevice
     handle*: WGPUBuffer
     size*: uint64
     maxDispatches*: int
@@ -62,7 +62,7 @@ proc fromBytes*(data: openArray[byte], offset: int = 0): WgDispatchIndirectArgs 
     args.workgroupCountZ = z
   args
 
-proc createIndirectBuffer*(device: WgpuDevice, maxDispatches: int = 1,
+proc createIndirectBuffer*(device: NwgDevice, maxDispatches: int = 1,
                            label: string = ""): NwgResult[WgIndirectBuffer] =
   ## Create a buffer for indirect dispatch commands.
   if maxDispatches <= 0:
@@ -98,7 +98,7 @@ proc getDispatchOffset*(dispatchIndex: int): uint64 =
   ## Get the byte offset for a specific dispatch index.
   uint64(dispatchIndex * int(INDIRECT_DISPATCH_SIZE))
 
-proc writeDispatchArgs*(device: WgpuDevice, buffer: WgIndirectBuffer,
+proc writeDispatchArgs*(device: NwgDevice, buffer: WgIndirectBuffer,
                         args: WgDispatchIndirectArgs, index: int = 0): NwgResult[void] =
   ## Write dispatch arguments to an indirect buffer at a specific index.
   if index < 0 or index >= buffer.maxDispatches:
@@ -111,7 +111,7 @@ proc writeDispatchArgs*(device: WgpuDevice, buffer: WgIndirectBuffer,
                        unsafeAddr bytes[0], csize_t(bytes.len))
   ok()
 
-proc writeDispatchArgs*(device: WgpuDevice, buffer: WgIndirectBuffer,
+proc writeDispatchArgs*(device: NwgDevice, buffer: WgIndirectBuffer,
                         allArgs: openArray[WgDispatchIndirectArgs]): NwgResult[void] =
   ## Write multiple dispatch arguments to an indirect buffer.
   if allArgs.len > buffer.maxDispatches:
